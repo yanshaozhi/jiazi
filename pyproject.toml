@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jiazi"
+version = "1.0.0"
+description = "A fast database operation library inspired by JFinal ActiveRecord, supporting SQLite and MySQL"
+authors = [
+  { name = "yanjie", email = "yanshaozhi@gmail.com" }
+]
+readme = "README.md"
+license = "MIT"
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Database",
+]
+requires-python = ">=3.8"
+dependencies = [
+  "pymysql>=1.0.0",
+]
+
+[project.urls]
+"Homepage" = "https://github.com/example/pydb-activerecord"
+"Bug Tracker" = "https://github.com/example/pydb-activerecord/issues"
+
+[tool.setuptools.packages.find]
+where = ["jiazi"]
