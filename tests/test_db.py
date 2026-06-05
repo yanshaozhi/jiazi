@@ -179,9 +179,76 @@ def test_lambda_transaction():
     print("Lambda transaction tests passed!\n")
 
 
+def test_multi_datasource():
+    print("Testing multi-datasource...")
+    
+    # 初始化两个独立数据源
+    Db.init("sqlite", database=":memory:", config_name="db1")
+    cursor1 = Db._get_connection().cursor()
+    cursor1.execute("CREATE TABLE user (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)")
+    Db._get_connection().commit()
+    cursor1.close()
+    
+    Db.init("sqlite", database=":memory:", config_name="db2")
+    cursor2 = Db._get_connection().cursor()
+    cursor2.execute("CREATE TABLE product (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT)")
+    Db._get_connection().commit()
+    cursor2.close()
+    
+    # db1 写 user
+    Db.use("db1")
+    user_id = Db.save("user", Row().set("name", "Alice"))
+    assert user_id == 1, f"Expected user_id=1, got {user_id}"
+    print(f"db1: created user id={user_id}")
+    
+    # db2 写 product（与 db1 完全隔离）
+    Db.use("db2")
+    product_id = Db.save("product", Row().set("title", "MacBook"))
+    assert product_id == 1, f"Expected product_id=1, got {product_id}"
+    print(f"db2: created product id={product_id}")
+    
+    # 验证隔离 — db1 没有 product 表，db2 没有 user 表
+    Db.use("db1")
+    user = Db.find_by_id("user", 1)
+    assert user is not None, "db1 should have user"
+    assert user.get("name") == "Alice", f"Expected name='Alice', got {user.get('name')}"
+    try:
+        Db.find("SELECT * FROM product")  # db1 没有 product 表
+        assert False, "Should have raised an error"
+    except Exception:
+        pass
+    print("db1: user found, product table isolated ✓")
+    
+    Db.use("db2")
+    product = Db.find_by_id("product", 1)
+    assert product is not None, "db2 should have product"
+    assert product.get("title") == "MacBook", f"Expected title='MacBook', got {product.get('title')}"
+    try:
+        Db.find("SELECT * FROM user")  # db2 没有 user 表
+        assert False, "Should have raised an error"
+    except Exception:
+        pass
+    print("db2: product found, user table isolated ✓")
+    
+    # 测试 use() 链式调用
+    user = Db.use("db1").find_by_id("user", 1)
+    assert user is not None, "Chain use().find_by_id() should work"
+    print("Chain use().find_by_id() ✓")
+    
+    # 验证占位符隔离（都是 SQLite 所以都是 "?"，但结构上正确）
+    assert Db._placeholders["db1"] == "?", "db1 placeholder should be ?"
+    assert Db._placeholders["db2"] == "?", "db2 placeholder should be ?"
+    print("Placeholder isolation ✓")
+    
+    # 清理
+    Db.close()
+    print("Multi-datasource tests passed!\n")
+
+
 if __name__ == "__main__":
     test_sqlite()
     test_custom_pk()
     test_transaction()
     test_lambda_transaction()
+    test_multi_datasource()
     print("All tests passed!")

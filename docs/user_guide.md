@@ -325,12 +325,30 @@ Db.close()
 
 ### 多数据源
 
+支持同时连接多个不同的数据库，通过 `config_name` 命名并在操作前用 `use()` 切换。
+
 ```python
 # 初始化多个数据源
-Db.init("sqlite", database="test.db")          # 默认数据源
-Db.init("mysql", host="...", database="db1")   # 会覆盖默认
+Db.init("sqlite", database="local.db", config_name="local")          # 本地 SQLite
+Db.init("mysql", host="...", user="root", password="", database="db1", config_name="remote")  # 远程 MySQL
+Db.init("sqlite", database=":memory:", config_name="cache")           # 缓存库
 
-# 使用命名数据源（TODO: 待实现）
+# 切换到远程库写入
+Db.use("remote").save("user", Row().set("name", "James"))
+
+# 切换到本地库查询
+users = Db.use("local").find("SELECT * FROM user")
+
+# 切换到缓存库
+Db.use("cache").save("temp", Row().set("key", "session_1"))
+
+# 切回默认数据源
+Db.use("default")
+
+# use() 返回 Db 类，支持链式调用 — 切换后所有后续操作自动路由到该数据源
+Db.use("remote")
+Db.save("user", Row().set("name", "Alice"))
+user = Db.find_by_id("user", 1)
 ```
 
 ## 自定义主键

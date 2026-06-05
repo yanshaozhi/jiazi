@@ -65,6 +65,7 @@ class Db:
     """
     
     _connections = {}
+    _placeholders = {}
     _default_connection = None
     _current_transaction = None
     _placeholder = "?"  # SQLite uses ?, MySQL uses %s
@@ -76,12 +77,13 @@ class Db:
     TRANSACTION_SERIALIZABLE = 8
     
     @classmethod
-    def init(cls, db_type, **kwargs):
+    def init(cls, db_type, config_name="default", **kwargs):
         """
         初始化数据库连接
         
         Args:
             db_type: 数据库类型，支持 "sqlite" 或 "mysql"
+            config_name: 数据源名称，默认为 "default"
             **kwargs: 连接参数
                 sqlite: database (数据库文件路径)
                 mysql: host, port, user, password, database, charset
@@ -110,9 +112,11 @@ class Db:
         else:
             raise ValueError(f"Unsupported database type: {db_type}")
         
-        cls._connections["default"] = conn
+        cls._connections[config_name] = conn
         cls._default_connection = conn
-        cls._placeholder = "?" if db_type.lower() == "sqlite" else "%s"
+        placeholder = "?" if db_type.lower() == "sqlite" else "%s"
+        cls._placeholder = placeholder
+        cls._placeholders[config_name] = placeholder
     
     @classmethod
     def use(cls, config_name):
@@ -127,6 +131,7 @@ class Db:
         """
         if config_name in cls._connections:
             cls._default_connection = cls._connections[config_name]
+            cls._placeholder = cls._placeholders.get(config_name, "?")
         return cls
     
     @classmethod
@@ -518,4 +523,5 @@ class Db:
         for name, conn in cls._connections.items():
             conn.close()
         cls._connections.clear()
+        cls._placeholders.clear()
         cls._default_connection = None
